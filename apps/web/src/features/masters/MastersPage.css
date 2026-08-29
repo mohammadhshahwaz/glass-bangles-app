@@ -1,0 +1,393 @@
+.masters-page {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.masters-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1240px;
+  margin: 0 auto 28px;
+}
+
+.masters-header h1 {
+  margin-top: 5px;
+}
+
+.masters-header p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.master-layout {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.master-tabs,
+.master-content {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.master-tabs {
+  padding: 8px;
+  display: grid;
+  gap: 3px;
+}
+
+.master-tabs button {
+  width: 100%;
+  padding: 10px 11px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.master-tabs button:hover,
+.master-tabs button.active {
+  background: var(--subtle);
+  color: var(--heading);
+}
+
+.master-tabs small {
+  min-width: 22px;
+  text-align: right;
+  font-size: 10px;
+}
+
+.master-content {
+  min-height: 460px;
+  padding: 22px;
+}
+
+.master-title {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.master-title h2 {
+  margin-top: 4px;
+}
+
+.master-title > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.master-list {
+  display: grid;
+}
+
+.master-row {
+  min-height: 68px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.master-row:last-child {
+  border-bottom: 0;
+}
+
+.master-row.inactive {
+  opacity: 0.58;
+}
+
+.master-main {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.master-main strong {
+  color: var(--heading);
+  font-size: 13px;
+}
+
+.master-main p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.color-swatch {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.color-swatch-small {
+  width: 16px;
+  height: 16px;
+}
+
+.color-picker {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.color-picker legend {
+  padding: 0 5px;
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.color-picker legend small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.color-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.color-option input {
+  accent-color: var(--primary);
+}
+
+.color-picker-empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.master-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.master-actions > span {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.master-actions > span.status-active {
+  background: #edf7ee;
+  color: #36733d;
+}
+
+.master-empty {
+  min-height: 320px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.master-empty strong {
+  color: var(--heading);
+}
+
+.master-empty p {
+  margin-top: 5px;
+}
+
+.form-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  padding: 20px;
+  background: rgba(25, 21, 18, 0.48);
+  display: grid;
+  place-items: center;
+}
+
+.master-form-panel {
+  width: min(100%, 500px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 22px;
+}
+
+.master-form-heading {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.master-form-heading h2 {
+  margin-top: 4px;
+}
+
+.close-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--subtle);
+  color: var(--heading);
+  font-size: 20px;
+}
+
+.master-form {
+  padding-top: 18px;
+  display: grid;
+  gap: 15px;
+}
+
+.master-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.master-form label small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.master-form input,
+.master-form select,
+.master-form textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 11px;
+  background: var(--surface);
+  color: var(--heading);
+  outline: none;
+}
+
+.master-form input[type='color'] {
+  height: 42px;
+  padding: 4px;
+}
+
+.master-form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.master-form input:focus,
+.master-form select:focus,
+.master-form textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.master-form-actions {
+  padding-top: 6px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.secondary-button {
+  background: var(--subtle);
+  color: var(--heading);
+}
+
+.secondary-button:hover {
+  background: var(--border);
+}
+
+@media (max-width: 760px) {
+  .masters-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .masters-header button {
+    width: 100%;
+  }
+
+  .master-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .master-tabs {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .master-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .master-tabs button {
+    flex: 0 0 auto;
+    width: auto;
+    gap: 12px;
+    white-space: nowrap;
+  }
+
+  .master-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .master-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .master-form {
+    padding: 14px;
+  }
+
+  .color-picker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .color-picker-grid {
+    grid-template-columns: 1fr;
+  }
+}

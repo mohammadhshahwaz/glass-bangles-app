@@ -1,0 +1,840 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+enum SubscriptionPlan {
+  BASIC
+  STANDARD
+  BUSINESS
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ProductType {
+  PLAIN
+  DECORATED
+}
+
+enum LocationType {
+  CONTROL
+  FACTORY
+  WAREHOUSE
+  WORKER_WIP
+  REJECT
+  PROCESS_LOSS
+  DISPATCH
+}
+
+enum StockTransactionType {
+  OPENING
+  PURCHASE
+  ISSUE_TO_WORKER
+  RECEIVE_FROM_WORKER
+  STAGE_TRANSFER
+  CONVERSION
+  ADJUSTMENT
+  SALE
+  RETURN
+  REVERSAL
+  PRODUCTION_START
+  PRODUCTION_HANDOFF
+  PRODUCTION_FINISH
+}
+
+enum TransactionStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum StockDirection {
+  IN
+  OUT
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkMovementType {
+  ISSUE
+  RECEIPT
+  REVERSAL
+}
+
+enum ProductionBatchEventType {
+  START
+  HANDOFF
+  FINISH
+}
+
+enum SettlementDecision {
+  NONE
+  CUT
+  FORGIVE
+  BONUS
+}
+
+enum WageLedgerType {
+  EARNED
+  PAID
+  ADVANCE
+  ADVANCE_RECOVERY
+  ADJUSTMENT
+  REVERSAL
+}
+
+enum WagePayoutKind {
+  PAY
+  ADVANCE
+}
+
+enum WagePayoutMethod {
+  CASH
+  UPI
+  BANK
+}
+
+enum SaleStatus {
+  POSTED
+  REVERSED
+}
+
+model Tenant {
+  id                      String                  @id @default(cuid())
+  name                    String                  @db.VarChar(160)
+  slug                    String                  @unique @db.VarChar(80)
+  status                  TenantStatus            @default(TRIAL)
+  piecesPerGanda          Int                     @default(4)
+  gandaPerToda            Int                     @default(72)
+  factoryGandaPerToda     Int                     @default(78)
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+  users                   User[]
+  roles                   Role[]
+  categories              Category[]
+  designs                 Design[]
+  sizes                   Size[]
+  colors                  Color[]
+  products                Product[]
+  packingTypes            PackingType[]
+  workers                 Worker[]
+  productionStages        ProductionStage[]
+  stockLocations          StockLocation[]
+  stockTransactions       StockTransaction[]
+  stockTransactionLines   StockTransactionLine[]
+  stockBalances           StockBalance[]
+  workOrders              WorkOrder[]
+  workOrderMovements      WorkOrderMovement[]
+  stockConversions        StockConversion[]
+  productionBatches       ProductionBatch[]
+  productionBatchEvents   ProductionBatchEvent[]
+  productionSettlements   ProductionSettlement[]
+  customers               Customer[]
+  sales                   Sale[]
+  saleLines               SaleLine[]
+  wageRates               WageRate[]
+  wageLedgerEntries       WageLedgerEntry[]
+  wagePayouts             WagePayout[]
+  auditLogs               AuditLog[]
+  refreshSessions         RefreshSession[]
+  subscription            Subscription?
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  tenantId         String             @unique
+  plan             SubscriptionPlan   @default(BASIC)
+  status           SubscriptionStatus @default(TRIALING)
+  trialEndsAt      DateTime
+  currentPeriodEnd DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  tenant           Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([status, trialEndsAt])
+}
+
+model User {
+  id                     String                  @id @default(cuid())
+  tenantId               String
+  name                   String                  @db.VarChar(120)
+  phone                  String                  @db.VarChar(20)
+  email                  String?                 @db.VarChar(190)
+  passwordHash           String                  @db.VarChar(255)
+  status                 UserStatus              @default(ACTIVE)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  roles                  UserRole[]
+  transactions           StockTransaction[]      @relation("TransactionCreatedBy")
+  sales                  Sale[]                  @relation("SaleCreatedBy")
+  productionSettlements  ProductionSettlement[]  @relation("SettlementCreatedBy")
+  wageLedgerEntries      WageLedgerEntry[]       @relation("WageLedgerCreatedBy")
+  wagePayouts            WagePayout[]            @relation("WagePayoutCreatedBy")
+  auditLogs              AuditLog[]
+  sessions               RefreshSession[]
+
+  @@unique([tenantId, phone])
+  @@unique([tenantId, email])
+  @@index([tenantId, status])
+}
+
+model RefreshSession {
+  id         String    @id @default(cuid())
+  tenantId   String
+  userId     String
+  tokenHash  String    @unique @db.Char(64)
+  userAgent  String?   @db.VarChar(255)
+  ipAddress  String?   @db.VarChar(64)
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Role {
+  id          String     @id @default(cuid())
+  tenantId    String
+  name        String     @db.VarChar(80)
+  permissions Json
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users       UserRole[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  tenantId  String
+  name      String    @db.VarChar(100)
+  code      String?   @db.VarChar(30)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  designs   Design[]
+  products  Product[]
+  wageRates WageRate[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+}
+
+model Design {
+  id           String        @id @default(cuid())
+  tenantId     String
+  categoryId   String
+  name         String        @db.VarChar(120)
+  code         String        @db.VarChar(40)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  products     Product[]
+  designColors DesignColor[]
+  wageRates    WageRate[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, categoryId, name])
+  @@index([tenantId, categoryId, isActive])
+}
+
+model DesignColor {
+  designId String
+  colorId  String
+  design   Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+  color    Color  @relation(fields: [colorId], references: [id], onDelete: Cascade)
+
+  @@id([designId, colorId])
+  @@index([colorId])
+}
+
+model Size {
+  id        String    @id @default(cuid())
+  tenantId  String
+  name      String    @db.VarChar(20)
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  products  Product[]
+  wageRates WageRate[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive, sortOrder])
+}
+
+model Color {
+  id           String        @id @default(cuid())
+  tenantId     String
+  name         String        @db.VarChar(60)
+  code         String?       @db.VarChar(30)
+  hex          String?       @db.VarChar(7)
+  sortOrder    Int           @default(0)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  products     Product[]
+  designColors DesignColor[]
+  wageRates    WageRate[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive, sortOrder])
+}
+
+model Product {
+  id                String                 @id @default(cuid())
+  tenantId          String
+  type              ProductType
+  categoryId        String
+  designId          String
+  sizeId            String
+  colorId           String
+  sku               String?                @db.VarChar(80)
+  isActive          Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  category          Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  design            Design                 @relation(fields: [designId], references: [id], onDelete: Restrict)
+  size              Size                   @relation(fields: [sizeId], references: [id], onDelete: Restrict)
+  color             Color                  @relation(fields: [colorId], references: [id], onDelete: Restrict)
+  transactionLines  StockTransactionLine[]
+  balances          StockBalance[]
+  workOrders        WorkOrder[]
+  productionBatches ProductionBatch[]
+  saleLines         SaleLine[]
+  conversionInputs  StockConversion[]      @relation("ConversionInput")
+  conversionOutputs StockConversion[]      @relation("ConversionOutput")
+  wageRates         WageRate[]
+  wageLedgerEntries WageLedgerEntry[]
+
+  @@unique([tenantId, type, categoryId, designId, sizeId, colorId])
+  @@unique([tenantId, sku])
+  @@index([tenantId, type, isActive])
+  @@index([tenantId, colorId])
+}
+
+model PackingType {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String   @db.VarChar(80)
+  piecesPerGanda Int      @default(4)
+  gandaPerToda   Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, piecesPerGanda, gandaPerToda])
+  @@index([tenantId, isActive])
+}
+
+model Worker {
+  id                    String                 @id @default(cuid())
+  tenantId              String
+  name                  String                 @db.VarChar(120)
+  phone                 String?                @db.VarChar(20)
+  address               String?                @db.VarChar(255)
+  isActive              Boolean                @default(true)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  tenant                Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  stockLocations        StockLocation[]
+  workOrders            WorkOrder[]
+  productionBatches     ProductionBatch[]      @relation("BatchJudaiya")
+  currentBatches        ProductionBatch[]      @relation("BatchCurrentWorker")
+  productionSettlements ProductionSettlement[]
+  wageRates             WageRate[]
+  wageLedgerEntries     WageLedgerEntry[]
+  wagePayouts           WagePayout[]
+
+  @@index([tenantId, isActive, name])
+}
+
+model ProductionStage {
+  id             String          @id @default(cuid())
+  tenantId       String
+  name           String          @db.VarChar(100)
+  sequence       Int             @default(0)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  stockLocations StockLocation[]
+  workOrders     WorkOrder[]
+  batches        ProductionBatch[]
+  wageRates      WageRate[]
+  wageLedgerEntries WageLedgerEntry[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive, sequence])
+}
+
+model StockLocation {
+  id               String                 @id @default(cuid())
+  tenantId         String
+  name             String                 @db.VarChar(120)
+  type             LocationType
+  workerId         String?
+  stageId          String?
+  isActive         Boolean                @default(true)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  tenant           Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  worker           Worker?                @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  stage            ProductionStage?       @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  transactionLines StockTransactionLine[]
+  balances         StockBalance[]
+  sourceWorkOrders WorkOrder[]            @relation("WorkOrderSourceLocation")
+  targetWorkOrders WorkOrder[]            @relation("WorkOrderTargetLocation")
+
+  @@unique([tenantId, name])
+  @@index([tenantId, type, isActive])
+  @@index([tenantId, workerId, stageId])
+}
+
+model StockTransaction {
+  id              String                 @id @default(cuid())
+  tenantId        String
+  number          String                 @db.VarChar(40)
+  type            StockTransactionType
+  status          TransactionStatus      @default(DRAFT)
+  occurredAt      DateTime
+  reference       String?                @db.VarChar(120)
+  note            String?                @db.VarChar(500)
+  createdById     String
+  postedAt        DateTime?
+  reversedAt      DateTime?
+  reversalOfId    String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  createdBy       User                   @relation("TransactionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reversalOf      StockTransaction?      @relation("TransactionReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversals       StockTransaction[]     @relation("TransactionReversal")
+  lines           StockTransactionLine[]
+  workMovements   WorkOrderMovement[]
+  stockConversion StockConversion?
+  sale            Sale?
+  batchEvents     ProductionBatchEvent[]
+  wageLedgerEntries WageLedgerEntry[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, occurredAt])
+  @@index([tenantId, type, status])
+  @@index([tenantId, reversalOfId])
+}
+
+model StockTransactionLine {
+  id                  String           @id @default(cuid())
+  tenantId            String
+  transactionId       String
+  productId           String
+  locationId          String
+  direction           StockDirection
+  quantityPieces      Int
+  enteredToda         Int?
+  enteredGanda        Int?
+  enteredPieces       Int?
+  enteredGandaPerToda Int?
+  note                String?          @db.VarChar(255)
+  createdAt           DateTime         @default(now())
+  tenant              Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  transaction         StockTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  product             Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location            StockLocation    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, transactionId])
+  @@index([tenantId, productId, locationId])
+}
+
+model StockBalance {
+  id             String        @id @default(cuid())
+  tenantId       String
+  productId      String
+  locationId     String
+  quantityPieces Int           @default(0)
+  updatedAt      DateTime      @updatedAt
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  location       StockLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, productId, locationId])
+  @@index([tenantId, locationId])
+}
+
+model WorkOrder {
+  id               String              @id @default(cuid())
+  tenantId         String
+  number           String              @db.VarChar(40)
+  productId        String
+  workerId         String
+  stageId          String
+  sourceLocationId String
+  targetLocationId String?
+  status           WorkOrderStatus     @default(DRAFT)
+  requestedPieces  Int
+  dueAt            DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  note             String?             @db.VarChar(500)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  tenant           Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  product          Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  worker           Worker              @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  stage            ProductionStage     @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  sourceLocation   StockLocation       @relation("WorkOrderSourceLocation", fields: [sourceLocationId], references: [id], onDelete: Restrict)
+  targetLocation   StockLocation?      @relation("WorkOrderTargetLocation", fields: [targetLocationId], references: [id], onDelete: Restrict)
+  movements        WorkOrderMovement[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, workerId, status])
+  @@index([tenantId, stageId, status])
+  @@index([tenantId, productId])
+}
+
+model WorkOrderMovement {
+  id            String           @id @default(cuid())
+  tenantId      String
+  workOrderId   String
+  transactionId String
+  type          WorkMovementType
+  createdAt     DateTime         @default(now())
+  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  workOrder     WorkOrder        @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  transaction   StockTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@unique([workOrderId, transactionId, type])
+  @@index([tenantId, workOrderId, type])
+}
+
+model ProductionBatch {
+  id                  String                 @id @default(cuid())
+  tenantId            String
+  number              String                 @db.VarChar(40)
+  productId           String
+  judaiyaId           String
+  currentWorkerId     String
+  currentStageId      String
+  status              WorkOrderStatus        @default(IN_PROGRESS)
+  issuedTodas         Int
+  factoryGandaPerToda Int
+  stockGandaPerToda   Int
+  issuedPieces        Int
+  finishedTodas       Int?
+  finishedPieces      Int?
+  allowancePieces     Int?
+  shortfallPieces     Int?
+  startedAt           DateTime               @default(now())
+  completedAt         DateTime?
+  note                String?                @db.VarChar(500)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  tenant              Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  product             Product                @relation(fields: [productId], references: [id], onDelete: Restrict)
+  judaiya             Worker                 @relation("BatchJudaiya", fields: [judaiyaId], references: [id], onDelete: Restrict)
+  currentWorker       Worker                 @relation("BatchCurrentWorker", fields: [currentWorkerId], references: [id], onDelete: Restrict)
+  currentStage        ProductionStage        @relation(fields: [currentStageId], references: [id], onDelete: Restrict)
+  events              ProductionBatchEvent[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status, startedAt])
+  @@index([tenantId, judaiyaId, startedAt])
+  @@index([tenantId, currentStageId, status])
+}
+
+model ProductionBatchEvent {
+  id            String                   @id @default(cuid())
+  tenantId      String
+  batchId       String
+  type          ProductionBatchEventType
+  fromStageId   String?
+  toStageId     String?
+  workerId      String?
+  transactionId String?
+  note          String?                  @db.VarChar(500)
+  createdAt     DateTime                 @default(now())
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  batch         ProductionBatch          @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  transaction   StockTransaction?        @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  wageLedgerEntries WageLedgerEntry[]
+
+  @@index([tenantId, batchId, createdAt])
+}
+
+model ProductionSettlement {
+  id             String             @id @default(cuid())
+  tenantId       String
+  workerId       String
+  periodStart    DateTime
+  periodEnd      DateTime
+  issuedTodas    Int
+  wipTodas       Int
+  finishedTodas  Int
+  varianceTodas  Int
+  decision       SettlementDecision @default(NONE)
+  cutPercent     Decimal?           @db.Decimal(5, 2)
+  amount         Decimal?           @db.Decimal(14, 2)
+  note           String?            @db.VarChar(500)
+  createdById    String
+  createdAt      DateTime           @default(now())
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  worker         Worker             @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  createdBy      User               @relation("SettlementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  wageLedgerEntries WageLedgerEntry[]
+
+  @@index([tenantId, periodStart, periodEnd])
+  @@index([tenantId, workerId, createdAt])
+}
+
+model WageRate {
+  id            String       @id @default(cuid())
+  tenantId      String
+  workerId      String
+  productType   ProductType?
+  categoryId    String?
+  designId      String?
+  sizeId        String?
+  colorId       String?
+  productId     String?
+  stageId       String?
+  ratePerToda   Decimal      @db.Decimal(14, 2)
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  isActive      Boolean      @default(true)
+  note          String?      @db.VarChar(255)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  worker        Worker       @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  category      Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  design        Design?      @relation(fields: [designId], references: [id], onDelete: Restrict)
+  size          Size?        @relation(fields: [sizeId], references: [id], onDelete: Restrict)
+  color         Color?       @relation(fields: [colorId], references: [id], onDelete: Restrict)
+  product       Product?     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  stage         ProductionStage? @relation(fields: [stageId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, workerId, isActive, effectiveFrom])
+  @@index([tenantId, workerId, stageId])
+}
+
+model WageLedgerEntry {
+  id                     String              @id @default(cuid())
+  tenantId               String
+  number                 String              @db.VarChar(40)
+  workerId               String
+  type                   WageLedgerType
+  status                 TransactionStatus   @default(POSTED)
+  occurredAt             DateTime
+  amount                 Decimal             @db.Decimal(14, 2)
+  todas                  Decimal?            @db.Decimal(12, 4)
+  gandaPerToda           Int?
+  ratePerToda            Decimal?            @db.Decimal(14, 2)
+  productType            ProductType?
+  productId              String?
+  stageId                String?
+  stockTransactionId     String?
+  productionBatchEventId String?
+  productionSettlementId String?
+  wagePayoutId           String?
+  reversalOfId           String?
+  note                   String?             @db.VarChar(500)
+  createdById            String
+  postedAt               DateTime?
+  reversedAt             DateTime?
+  createdAt              DateTime            @default(now())
+  tenant                 Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  worker                 Worker              @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  product                Product?            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  stage                  ProductionStage?    @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  stockTransaction       StockTransaction?   @relation(fields: [stockTransactionId], references: [id], onDelete: Restrict)
+  productionBatchEvent   ProductionBatchEvent? @relation(fields: [productionBatchEventId], references: [id], onDelete: Restrict)
+  productionSettlement   ProductionSettlement? @relation(fields: [productionSettlementId], references: [id], onDelete: Restrict)
+  wagePayout             WagePayout?         @relation(fields: [wagePayoutId], references: [id], onDelete: Restrict)
+  reversalOf             WageLedgerEntry?    @relation("WageLedgerReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversals              WageLedgerEntry[]   @relation("WageLedgerReversal")
+  createdBy              User                @relation("WageLedgerCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, number])
+  @@index([tenantId, workerId, occurredAt])
+  @@index([tenantId, workerId, status, type])
+  @@index([tenantId, stockTransactionId])
+  @@index([tenantId, wagePayoutId])
+  @@index([tenantId, reversalOfId])
+}
+
+model WagePayout {
+  id              String           @id @default(cuid())
+  tenantId        String
+  number          String           @db.VarChar(40)
+  workerId        String
+  kind            WagePayoutKind
+  method          WagePayoutMethod @default(CASH)
+  amount          Decimal          @db.Decimal(14, 2)
+  recoverAdvance  Boolean          @default(false)
+  occurredAt      DateTime
+  note            String?          @db.VarChar(500)
+  createdById     String
+  reversedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  worker          Worker           @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  createdBy       User             @relation("WagePayoutCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  ledgerEntries   WageLedgerEntry[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, workerId, occurredAt])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String   @db.VarChar(160)
+  phone     String?  @db.VarChar(20)
+  address   String?  @db.VarChar(255)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  sales     Sale[]
+
+  @@index([tenantId, isActive, name])
+  @@unique([tenantId, name])
+}
+
+model Sale {
+  id                 String           @id @default(cuid())
+  tenantId           String
+  number             String           @db.VarChar(40)
+  customerId         String
+  status             SaleStatus       @default(POSTED)
+  occurredAt         DateTime
+  totalAmount        Decimal          @db.Decimal(14, 2)
+  stockTransactionId String?          @unique
+  note               String?          @db.VarChar(500)
+  createdById        String
+  reversedAt         DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer           Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy          User             @relation("SaleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  stockTransaction   StockTransaction? @relation(fields: [stockTransactionId], references: [id], onDelete: Restrict)
+  lines              SaleLine[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, occurredAt])
+  @@index([tenantId, customerId, occurredAt])
+  @@index([tenantId, status])
+}
+
+model SaleLine {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  saleId              String
+  productId           String
+  quantityPieces      Int
+  unitPrice           Decimal  @db.Decimal(14, 2)
+  lineAmount          Decimal  @db.Decimal(14, 2)
+  enteredToda         Int?
+  enteredGanda        Int?
+  enteredPieces       Int?
+  enteredGandaPerToda Int?
+  createdAt           DateTime @default(now())
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  sale                Sale     @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, saleId])
+  @@index([tenantId, productId])
+}
+
+model StockConversion {
+  id              String           @id @default(cuid())
+  tenantId        String
+  transactionId   String           @unique
+  inputProductId  String
+  outputProductId String
+  inputPieces     Int
+  outputPieces    Int
+  rejectedPieces  Int              @default(0)
+  createdAt       DateTime         @default(now())
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  transaction     StockTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  inputProduct    Product          @relation("ConversionInput", fields: [inputProductId], references: [id], onDelete: Restrict)
+  outputProduct   Product          @relation("ConversionOutput", fields: [outputProductId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, inputProductId])
+  @@index([tenantId, outputProductId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String?
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(80)
+  entityId   String   @db.VarChar(40)
+  before     Json?
+  after      Json?
+  ipAddress  String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, createdAt])
+}

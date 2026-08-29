@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `tenant` ADD COLUMN `gandaPerToda` INTEGER NOT NULL DEFAULT 72;

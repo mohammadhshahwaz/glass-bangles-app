@@ -1,0 +1,143 @@
+.dashboard-period {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondary-button {
+  background: var(--surface);
+  color: var(--heading);
+  border: 1px solid var(--border);
+}
+
+.secondary-button:hover {
+  background: var(--subtle);
+  color: var(--heading);
+}
+
+.dashboard-loading,
+.chart-empty {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.chart-panel {
+  min-height: 320px;
+}
+
+.donut-wrap {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding-top: 12px;
+}
+
+.donut-svg,
+.bar-svg {
+  width: 100%;
+  height: auto;
+}
+
+.donut-center {
+  fill: var(--heading);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.donut-hint {
+  fill: var(--muted);
+  font-size: 8px;
+}
+
+.chart-gridline {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--muted);
+  font-size: 9px;
+}
+
+.chart-legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.chart-legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--heading);
+  font-size: 12px;
+}
+
+.chart-legend span {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.chart-legend small {
+  color: var(--muted);
+}
+
+.hbar-list {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.hbar-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.hbar-meta strong {
+  color: var(--heading);
+}
+
+.hbar-meta small {
+  color: var(--muted);
+}
+
+.hbar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--subtle);
+  overflow: hidden;
+}
+
+.hbar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+@media (max-width: 980px) {
+  .chart-grid,
+  .donut-wrap {
+    grid-template-columns: 1fr;
+  }
+}

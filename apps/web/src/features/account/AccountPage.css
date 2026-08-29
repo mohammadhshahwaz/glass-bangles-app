@@ -1,0 +1,282 @@
+.account-page {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.account-loading {
+  min-height: 320px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.account-header {
+  max-width: 1240px;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.account-header h1 {
+  margin-top: 5px;
+}
+
+.account-header p,
+.account-help {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.account-plan-badge,
+.user-status {
+  border-radius: 999px;
+  padding: 6px 9px;
+  background: #edf7ee;
+  color: #36733d;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.account-message,
+.account-notice {
+  max-width: 1240px;
+  margin: 0 auto 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.account-notice {
+  padding: 11px 13px;
+  border: 1px solid #cfe3d1;
+  border-radius: 8px;
+  background: #edf7ee;
+  color: #36733d;
+  font-size: 12px;
+}
+
+.account-message button,
+.account-notice button {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.account-layout {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.account-tabs,
+.account-content {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.account-tabs {
+  padding: 8px;
+  display: grid;
+  gap: 3px;
+}
+
+.account-tabs button {
+  width: 100%;
+  padding: 10px 11px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+}
+
+.account-tabs button:hover,
+.account-tabs button.active {
+  background: var(--subtle);
+  color: var(--heading);
+}
+
+.account-content {
+  min-height: 480px;
+  padding: 22px;
+}
+
+.account-section-title {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.account-section-title h2 {
+  margin-top: 4px;
+}
+
+.account-section-title > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.account-form {
+  width: min(100%, 520px);
+  margin-top: 22px;
+  display: grid;
+  gap: 16px;
+}
+
+.team-form {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--subtle);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.team-form button {
+  align-self: end;
+}
+
+.account-list,
+.audit-list {
+  margin-top: 20px;
+  display: grid;
+}
+
+.account-user,
+.audit-list article {
+  min-height: 68px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.account-user strong,
+.audit-list strong {
+  color: var(--heading);
+  font-size: 13px;
+}
+
+.account-user p,
+.audit-list p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.account-user > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-status.disabled {
+  background: var(--subtle);
+  color: var(--muted);
+}
+
+.account-user button {
+  padding: 7px 9px;
+  background: transparent;
+  color: var(--primary);
+}
+
+.plan-grid {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.plan-card {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.plan-card.selected {
+  border-color: var(--primary);
+  background: var(--subtle);
+}
+
+.plan-card > span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.plan-card h2 {
+  margin-top: 12px;
+  font-size: 25px;
+}
+
+.plan-card h2 small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.plan-card p {
+  margin: 7px 0 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plan-card button {
+  width: 100%;
+}
+
+@media (max-width: 800px) {
+  .account-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .account-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .team-form,
+  .plan-grid,
+  .account-form {
+    grid-template-columns: 1fr;
+  }
+
+  .account-user,
+  .audit-list article {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .account-user > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-header,
+  .account-section-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .account-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .account-panel {
+    padding: 14px;
+  }
+}
